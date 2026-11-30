@@ -14,6 +14,7 @@ Blockiny is a Chrome extension for strict focus sessions. Choose the sites, choo
 - Optional background sounds: white noise, brown noise, rain, and forest.
 - Local stats for focused minutes, sessions, streak, and blocked attempts.
 - Full-page view for easier setup and testing.
+- Startup reminder: a "Time to focus?" notification when Chrome starts (if no session is running). Click it to open Blockiny.
 
 ## Screenshots
 
@@ -31,11 +32,15 @@ Blockiny is a Chrome extension for strict focus sessions. Choose the sites, choo
 
 ## Install locally
 
-1. Download or clone this repository.
+## Install locally
+
+Requires Chrome 116 or newer.
+
+1. Clone the repository (`git clone https://github.com/MayssenThlija/blockiny.git`) or download it as a ZIP and unzip it.
 2. Open `chrome://extensions/` in Chrome.
 3. Enable **Developer mode**.
 4. Click **Load unpacked**.
-5. Select the `Blockiny` folder.
+5. Select the folder that contains `manifest.json`.
 
 ## Files
 
