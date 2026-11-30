@@ -2,6 +2,7 @@ importScripts("phase.js");
 
 const ALARM = "blockiny-phase";
 const SCHED_PREFIX = "blockiny-sched:";
+const REMINDER_ID = "startup-reminder";
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const SOUNDS = ["off", "white", "brown", "rain", "forest"];
 const MAX_TOTAL_MIN = 1440;
@@ -34,11 +35,11 @@ function isInt(value, min, max) {
 }
 function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
-async function notify(title, message) {
+async function notify(title, message, id = "") {
   const { settings } = await chrome.storage.local.get("settings");
   if (settings && settings.notify === false) return;
   try {
-    await chrome.notifications.create({ type: "basic", iconUrl: "icon128.png", title, message, priority: 1 });
+    await chrome.notifications.create(id, { type: "basic", iconUrl: "icon128.png", title, message, priority: 1 });
   } catch {}
 }
 
@@ -283,12 +284,36 @@ async function onStartup() {
   await applyPhase();
 }
 
+// Shows a "time to focus" notification when Chrome starts, unless a session is already running.
+async function startupReminder() {
+  const { settings, session } = await chrome.storage.local.get(["settings", "session"]);
+  if (settings && settings.startupReminder === false) return; // user turned it off
+  if (session) return; // already blocking, no need to remind
+  await notify("Time to focus?", "Click here to start a Blockiny session.", REMINDER_ID);
+}
+
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === ALARM) applyPhase();
   else if (alarm.name.startsWith(SCHED_PREFIX)) runSchedules();
 });
-chrome.runtime.onStartup.addListener(onStartup);
+
+// Chrome start only (not on extension install/reload): run the usual startup work, then the reminder.
+chrome.runtime.onStartup.addListener(async () => {
+  await onStartup();
+  await startupReminder();
+});
 chrome.runtime.onInstalled.addListener(onStartup);
+
+// Clicking the reminder opens the popup, or the popup page in a tab if openPopup isn't available.
+chrome.notifications.onClicked.addListener(async id => {
+  if (id !== REMINDER_ID) return;
+  chrome.notifications.clear(id);
+  try {
+    await chrome.action.openPopup();
+  } catch {
+    chrome.tabs.create({ url: chrome.runtime.getURL("popup.html") });
+  }
+});
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message && message.target === "offscreen") return false;
